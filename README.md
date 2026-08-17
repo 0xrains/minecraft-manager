@@ -22,58 +22,21 @@ CLI manager untuk memperbarui Minecraft Bedrock Dedicated Server pada Pterodacty
 - Membuat safety backup sebelum restore
 - Self-update dari GitHub
 
-## 1. Konfigurasi Repository
-
-Cari:
-
-```bash
-GITHUB_OWNER="YOUR_GITHUB_USERNAME"
-```
-
-pada:
-
-- `install.sh`
-- `minecraft-manager.sh`
-
-Ganti menjadi username GitHub kamu.
-
-Contoh:
-
-```bash
-GITHUB_OWNER="rains123"
-GITHUB_REPO="minecraft-bedrock-manager"
-GITHUB_BRANCH="main"
-```
-
-## 2. Struktur Repository
-
-```text
-minecraft-bedrock-manager/
-├── install.sh
-├── minecraft-manager.sh
-├── VERSION
-└── README.md
-```
-
-Pastikan line ending script adalah **LF**, bukan CRLF.
-
-## 3. Install dari GitHub
+## 1. Install
 
 Setelah repository menjadi public:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/USERNAME/minecraft-bedrock-manager/main/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/0xrains/minecraft-manager/main/install.sh | sudo bash
 ```
 
 Atau dengan wget:
 
 ```bash
-wget -qO- https://raw.githubusercontent.com/USERNAME/minecraft-bedrock-manager/main/install.sh | sudo bash
+wget -qO- https://raw.githubusercontent.com/0xrains/minecraft-manager/main/install.sh | sudo bash
 ```
 
-Ganti `USERNAME` dengan username GitHub kamu.
-
-## 4. Menjalankan
+## 4. Jalankan
 
 ```bash
 sudo minecraft-manager
@@ -109,31 +72,7 @@ Folder backup tidak dihapus oleh updater.
 
 ## Self Update
 
-Ubah `VERSION` setiap kali merilis script baru.
-
-Contoh:
-
-```text
-1.0.1
-```
-
-Kemudian ubah juga:
-
-```bash
-VERSION="1.0.1"
-```
-
-pada `minecraft-manager.sh`.
-
-Commit dan push keduanya ke branch `main`.
-
-Pada VPS:
-
-```bash
-sudo minecraft-manager
-```
-
-pilih:
+Pilih:
 
 ```text
 [4] Update Minecraft Manager
