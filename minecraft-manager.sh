@@ -8,8 +8,8 @@ set -Eeuo pipefail
 VERSION="1.0.0"
 
 # GANTI dua nilai ini sesuai akun/repository GitHub kamu.
-GITHUB_OWNER="YOUR_GITHUB_USERNAME"
-GITHUB_REPO="minecraft-bedrock-manager"
+GITHUB_OWNER="0xrains"
+GITHUB_REPO="minecraft-manager"
 GITHUB_BRANCH="main"
 
 VOLUMES_DIR="/var/lib/pterodactyl/volumes"
