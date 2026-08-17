@@ -24,13 +24,16 @@ CLI manager untuk memperbarui Minecraft Bedrock Dedicated Server pada Pterodacty
 
 ## 1. Install
 
-Pastikan curl wget unzip rsync sudah terinstall. Jika belum, maka jalankan
+Pastikan curl wget unzip rsync sudah terinstall. Jika belum, maka jalankan:
 
 ```bash
 sudo apt update
+```
+```bash
 sudo apt install -y curl wget unzip rsync
 ```
-Install Minecraft Server Manager
+
+Install Minecraft Server Manager:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/0xrains/minecraft-manager/main/install.sh | sudo bash
