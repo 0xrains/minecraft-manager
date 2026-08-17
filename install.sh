@@ -6,8 +6,8 @@ set -Eeuo pipefail
 # ============================================================
 
 # GANTI sesuai akun/repository GitHub kamu.
-GITHUB_OWNER="YOUR_GITHUB_USERNAME"
-GITHUB_REPO="minecraft-bedrock-manager"
+GITHUB_OWNER="0xrains"
+GITHUB_REPO="minecraft-manager"
 GITHUB_BRANCH="main"
 
 INSTALL_PATH="/usr/local/bin/minecraft-manager"
