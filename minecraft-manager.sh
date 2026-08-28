@@ -5,7 +5,7 @@ set -Eeuo pipefail
 # Minecraft Bedrock Server Manager for Pterodactyl
 # ============================================================
 
-VERSION="1.0.0"
+VERSION="1.2.0"
 
 # GANTI dua nilai ini sesuai akun/repository GitHub kamu.
 GITHUB_OWNER="0xrains"
@@ -18,6 +18,11 @@ INSTALL_PATH="/usr/local/bin/minecraft-manager"
 RAW_BASE="https://raw.githubusercontent.com/${GITHUB_OWNER}/${GITHUB_REPO}/${GITHUB_BRANCH}"
 REMOTE_SCRIPT_URL="${RAW_BASE}/minecraft-manager.sh"
 REMOTE_VERSION_URL="${RAW_BASE}/VERSION"
+
+# API resmi Minecraft untuk mengambil link download Bedrock terbaru.
+# Catatan: hostname yang benar adalah "minecraft-services.net" (hyphen),
+# bukan "minecraft.services.net" (titik) yang DNS-nya tidak ada.
+API_LINKS_URL="https://net-secondary.web.minecraft-services.net/api/v1.0/download/links"
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -90,6 +95,43 @@ fetch_text() {
     fi
 
     return 1
+}
+
+fetch_download_url() {
+    # Ambil link download Linux terbaru dari API resmi Minecraft.
+    local json=""
+
+    if command -v curl >/dev/null 2>&1; then
+        json="$(curl -fsSL --compressed --connect-timeout 30 --retry 3 \
+            -H 'User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36' \
+            -H 'Accept: application/json' \
+            -H 'Origin: https://www.minecraft.net' \
+            -H 'Referer: https://www.minecraft.net/' \
+            "$API_LINKS_URL" 2>/dev/null || true)"
+    fi
+
+    if [[ -z "$json" ]] && command -v wget >/dev/null 2>&1; then
+        json="$(wget -qO- --timeout=30 --tries=3 \
+            --header='User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36' \
+            --header='Accept: application/json' \
+            --header='Origin: https://www.minecraft.net' \
+            --header='Referer: https://www.minecraft.net/' \
+            "$API_LINKS_URL" 2>/dev/null || true)"
+    fi
+
+    [[ -n "$json" ]] || return 1
+
+    local url=""
+    if command -v jq >/dev/null 2>&1; then
+        url="$(printf '%s' "$json" | jq -r '.result.links[] | select(.downloadType == "serverBedrockLinux") | .downloadUrl' 2>/dev/null | head -n1 || true)"
+    fi
+
+    if [[ -z "$url" ]]; then
+        url="$(printf '%s' "$json" | tr -d '\r\n[:space:]' | sed -n 's/.*"downloadType":"serverBedrockLinux","downloadUrl":"\([^"]*\)".*/\1/p' | head -n1 || true)"
+    fi
+
+    [[ -n "$url" ]] || return 1
+    printf '%s\n' "$url"
 }
 
 version_gt() {
@@ -353,12 +395,42 @@ create_backup() {
 
 download_server() {
     echo
-    local download_url
-    read -r -p "Masukkan direct download URL Bedrock Server terbaru: " download_url
+    info "Mencari link download terbaru dari API Minecraft..."
+
+    local download_url=""
+    download_url="$(fetch_download_url)" || true
+
+    if [[ -n "$download_url" ]]; then
+        local found_version
+        found_version="$(printf '%s' "$download_url" | sed -n 's/.*bedrock-server-\([0-9.]*\)\.zip.*/\1/p' || true)"
+
+        echo
+        success "Link download otomatis ditemukan:"
+        echo "  Versi : ${found_version:-tidak diketahui}"
+        echo "  URL   : $download_url"
+        echo
+
+        local use_auto
+        read -r -p "Gunakan link ini? [Y/n]: " use_auto
+        case "$use_auto" in
+            n|N|no|NO)
+                warn "Menggunakan input manual."
+                download_url=""
+                ;;
+        esac
+    else
+        warn "Gagal mengambil link download otomatis."
+        warn "Masukkan URL secara manual."
+    fi
 
     if [[ -z "$download_url" ]]; then
-        error "URL download kosong."
-        return 1
+        echo
+        read -r -p "Masukkan direct download URL Bedrock Server terbaru (kosong = batal): " download_url
+
+        if [[ -z "$download_url" ]]; then
+            error "URL download kosong."
+            return 1
+        fi
     fi
 
     TEMP_DIR="${SERVER_DIR}/.update-temp-${TIMESTAMP}"
@@ -554,6 +626,29 @@ update_server() {
 
     pause_menu
 }
+backup_server_only() {
+    select_server || return
+    confirm_server_stopped || { pause_menu; return; }
+
+    if ! create_backup; then
+        error "Backup gagal."
+        pause_menu
+        return
+    fi
+
+    echo
+    echo "============================================================"
+    echo -e "${GREEN} BACKUP BERHASIL${NC}"
+    echo "============================================================"
+    echo
+    echo "Server : $SERVER_UUID"
+    echo "Backup : $BACKUP_DIR"
+    echo
+    echo "Backup TIDAK dihapus dan siap digunakan untuk restore."
+    echo
+
+    pause_menu
+}
 
 get_backup_list() {
     BACKUP_LIST=()
@@ -716,6 +811,8 @@ show_about() {
     echo "Fitur:"
     echo " - Deteksi otomatis server Bedrock Pterodactyl"
     echo " - Backup world dan konfigurasi"
+    echo " - Backup server tanpa update"
+    echo " - Ambil link download otomatis dari API resmi Minecraft"
     echo " - Update aman menggunakan staging directory"
     echo " - wget/curl fallback"
     echo " - Validasi ZIP"
@@ -739,6 +836,7 @@ main_menu() {
         echo " [3] List Backup"
         echo " [4] Update Minecraft Manager"
         echo " [5] About"
+        echo " [6] Backup Server (tanpa update)"
         echo " [0] Keluar"
         echo
 
@@ -751,6 +849,7 @@ main_menu() {
             3) list_backups ;;
             4) self_update ;;
             5) show_about ;;
+            6) backup_server_only ;;
             0) echo; echo "Keluar."; exit 0 ;;
             *) warn "Pilihan tidak valid."; sleep 1 ;;
         esac

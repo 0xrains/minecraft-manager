@@ -15,11 +15,13 @@ CLI manager untuk memperbarui Minecraft Bedrock Dedicated Server pada Pterodacty
   - `resource_packs/`
   - `behavior_packs/`
 - Download update dengan `curl`, fallback ke `wget`
+- Ambil link download otomatis dari API resmi Minecraft
 - Validasi ZIP sebelum instalasi
 - Ekstraksi ke staging directory
 - Selective copy sehingga world/config tidak ditimpa
 - Restore backup
 - Membuat safety backup sebelum restore
+- Backup server tanpa update (khusus backup, tidak ada perubahan pada server)
 - Self-update dari GitHub
 
 ## 1. Install
@@ -30,8 +32,10 @@ Pastikan curl wget unzip rsync sudah terinstall. Jika belum, maka jalankan:
 sudo apt update
 ```
 ```bash
-sudo apt install -y curl wget unzip rsync
+sudo apt install -y curl wget unzip rsync jq
 ```
+
+`jq` bersifat opsional — jika tidak terinstall, manager tetap berjalan dengan fallback parsing teks (sed).
 
 Install Minecraft Server Manager:
 
@@ -59,9 +63,35 @@ Menu:
 [3] List Backup
 [4] Update Minecraft Manager
 [5] About
+[6] Backup Server (tanpa update)
 [0] Keluar
 ```
-Link Download server terbaru minecraft:
+## Update Server
+
+Pilih:
+
+```text
+[1] Update Minecraft Bedrock Server
+```
+
+Manager akan otomatis mengambil link download **Linux** terbaru dari API resmi Minecraft:
+
+```text
+https://net-secondary.web.minecraft-services.net/api/v1.0/download/links
+```
+
+> **Catatan penting:** hostname API yang benar adalah `minecraft-services.net`
+> (pakai **hyphen**), bukan `minecraft.services.net` (pakai **titik**) yang
+> DNS-nya tidak terdaftar dan tidak dapat diakses.
+
+Alur:
+
+1. Mencari link download `serverBedrockLinux` dari API.
+2. Menampilkan versi dan URL yang ditemukan, lalu meminta konfirmasi.
+3. Jika disetujui, langsung mendownload versi tersebut.
+4. Jika API tidak dapat diakses (misal DNS/network error) atau ditolak, manager meminta URL secara manual.
+
+Link download manual server terbaru (jika perlu):
 [https://www.minecraft.net/en-us/download/server/bedrock](https://www.minecraft.net/en-us/download/server/bedrock)
 
 ## Backup
@@ -81,6 +111,22 @@ Sebelum server diperbarui, manager membuat:
 
 Folder backup tidak dihapus oleh updater.
 
+## Backup Server (tanpa update)
+
+Untuk membuat backup tanpa mengubah/memperbarui server sama sekali, pilih:
+
+```text
+[6] Backup Server (tanpa update)
+```
+
+Alur:
+
+1. Pilih server yang ingin dibackup.
+2. Pastikan server dalam keadaan STOP.
+3. Manager membuat backup world dan konfigurasi ke folder `BACKUP-YYYY-MM-DD_HHMMSS/`.
+
+Tidak ada download, ekstraksi, atau instalasi yang dilakukan — server tidak tersentuh.
+
 ## Self Update
 
 Pilih:
@@ -99,6 +145,6 @@ Manager akan:
 
 ## Catatan
 
-Server Minecraft harus STOP sebelum melakukan update atau restore.
+Server Minecraft harus STOP sebelum melakukan update, backup, atau restore.
 
 Backup di dalam volume server melindungi data dari kegagalan update, tetapi bukan dari kerusakan disk/VPS. Untuk backup disaster recovery, salin backup ke storage terpisah.
